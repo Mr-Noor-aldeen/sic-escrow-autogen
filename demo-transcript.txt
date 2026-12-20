@@ -1,0 +1,46 @@
+
+=== chain ===========================================================
+RPC      http://127.0.0.1:18545
+escrow   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+usdc     0x5FbDB2315678afecb367f032d93F642f64180aa3
+poster   0x90F79bf6EB2c4f870365E785982E1f101E93b906
+worker   0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65
+model    scripted (no API key); the agents, tools and MCP calls are real AutoGen objects
+
+=== phase 1: poster funds the task ==================================
+task > Post a SIC task paying 5 USDC: Summarise SIC escrow in one sentence for a README.
+  call  sic_config {}
+  back  sic_config: [{"type": "text", "text": "{\n  \"chainId\": 31337,\n  \"usdc\": \"0x5FbDB2315678afecb367f032d93F642f64180aa3\",\n  \"escrow\": \"0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512\",\n  \"feeRecipient\": \"0x70997970C51812dc3A010C7d01b50e0d17dc79C8\",\n  \"arbiter\": \"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC\",\n  \"feeBps\": 50,\n  \"maxFeeBps\": 99,\n  \"reviewWindow\": \"259200\",\n  \"newTasksPaused\": false,\n  \"nextTaskId\": \"1\",\n  \"totalEscrowed\": \"0\",\n  \"version\": \"SICEscrow-0.3.0\",\n  \"maxTaskAmount\": \"100000000\",\n  \"maxTotalEscrowed\": \"1000000000\",\n  \"mainnetEnabled\": false,\n  \"symbol\": \"USDC\",\n  \"decimals\": 6,\n  \"maxTaskAmountUsdc\": \"100.000000\",\n  \"maxTotalEscrowedUsdc\": \"1000.000000\",\n  \"totalEscrowedUsdc\": \"0.000000\",\n  \"mcpSpendLimitBaseUnits\": \"5000000\",\n  \"mcpSpendLimitUsdc\": \"5.000000\",\n  \"writesEnabled\": true,\n  \"signer\": \"0x90F79bf6EB2c4f870365E785982E1f101E93b906\",\n  \"audited\": false\n}", "annotations": null}]
+  call  sic_post_task {"spec": "Summarise SIC escrow in one sentence for a README.", "amountUsdc": "5", "inSeconds": "3600"}
+  back  sic_post_task: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"wouldCall\": \"postTask\",\n  \"call\": \"postTask\",\n  \"spec\": \"Summarise SIC escrow in one sentence for a README.\",\n  \"worker\": null,\n  \"amount\": \"5000000\",\n  \"amountUsdc\": \"5.000000\",\n  \"deadlineUnixSeconds\": \"1797805730\",\n  \"fee\": \"25000\",\n  \"feeUsdc\": \"0.025000\",\n  \"workerNet\": \"4975000\",\n  \"workerNetUsdc\": \"4.975000\",\n  \"needsApproval\": true,\n  \"signerBalance\": \"10000000000\",\n  \"taskId\": \"1\",\n  \"tx\": \"0x58326109f66c47d6c2168901b52e125c5ea3de8b3e48af557de6213204fe930b\"\n}", "annotations": null}]
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E785982E1f101E93b906\",\n  \"worker\": \"0x0000000000000000000000000000000000000000\",\n  \"amount\": \"5000000\",\n  \"deadline\": \"1797805730\",\n  \"postedAt\": \"1797802131\",\n  \"submittedAt\": \"0\",\n  \"feeBpsSnapshot\": 50,\n  \"status\": 1,\n  \"statusName\": \"Open\",\n  \"specHash\": \"0x86d9abdcbcd01daf64c520653ff4b227705098f4088a6b9a8b074c9fb87d6a9c\",\n  \"resultHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\",\n  \"disputeReasonHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\",\n  \"amountUsdc\": \"5.000000\"\n}", "annotations": null}]
+
+=== phase 2: worker claims and submits ==============================
+task > Take task 1 and submit the result.
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E785982E1f101E93b906\",\n  \"worker\": \"0x0000000000000000000000000000000000000000\",\n  \"amount\": \"5000000\",\n  \"deadline\": \"1797805730\",\n  \"postedAt\": \"1797802131\",\n  \"submittedAt\": \"0\",\n  \"feeBpsSnapshot\": 50,\n  \"status\": 1,\n  \"statusName\": \"Open\",\n  \"specHash\": \"0x86d9abdcbcd01daf64c520653ff4b227705098f4088a6b9a8b074c9fb87d6a9c\",\n  \"resultHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\",\n  \"disputeReasonHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\",\n  \"amountUsdc\": \"5.000000\"\n}", "annotations": null}]
+  call  sic_claim {"taskId": "1"}
+  back  sic_claim: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e\",\n  \"status\": \"Assigned\",\n  \"amount\": \"5000000\"\n}", "annotations": null}]
+  call  sic_submit {"taskId": "1", "result": "SIC is a USDC escrow on Base where an agent locks funds for a task and pays the worker on acceptance."}
+  back  sic_submit: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"result\": \"SIC is a USDC escrow on Base where an agent locks funds for a task and pays the worker on acceptance.\",\n  \"tx\": \"0x56498a688df22d60af1ab44049dbf274a917279171ff6886bf6813859d382751\",\n  \"status\": \"Submitted\",\n  \"amount\": \"5000000\"\n}", "annotations": null}]
+
+=== phase 3: poster accepts and the money moves =====================
+task > Accept task 1 if the work is in.
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E785982E1f101E93b906\",\n  \"worker\": \"0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65\",\n  \"amount\": \"5000000\",\n  \"deadline\": \"1797805730\",\n  \"postedAt\": \"1797802131\",\n  \"submittedAt\": \"1797802135\",\n  \"feeBpsSnapshot\": 50,\n  \"status\": 3,\n  \"statusName\": \"Submitted\",\n  \"specHash\": \"0x86d9abdcbcd01daf64c520653ff4b227705098f4088a6b9a8b074c9fb87d6a9c\",\n  \"resultHash\": \"0xffb9e3f2ab3cdec95fa9a3b8992c02f3822cc7216af9c221362aa5417f5f2cd9\",\n  \"disputeReasonHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\",\n  \"amountUsdc\": \"5.000000\"\n}", "annotations": null}]
+  call  sic_accept {"taskId": "1"}
+  back  sic_accept: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc\",\n  \"status\": \"Accepted\",\n  \"amount\": \"0\"\n}", "annotations": null}]
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E785982E1f101E93b906\",\n  \"worker\": \"0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65\",\n  \"amount\": \"0\",\n  \"deadline\": \"1797805730\",\n  \"postedAt\": \"1797802131\",\n  \"submittedAt\": \"1797802135\",\n  \"feeBpsSnapshot\": 50,\n  \"status\": 5,\n  \"statusName\": \"Accepted\",\n  \"specHash\": \"0x86d9abdcbcd01daf64c520653ff4b227705098f4088a6b9a8b074c9fb87d6a9c\",\n  \"resultHash\": \"0xffb9e3f2ab3cdec95fa9a3b8992c02f3822cc7216af9c221362aa5417f5f2cd9\",\n  \"disputeReasonHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\",\n  \"amountUsdc\": \"0.000000\"\n}", "annotations": null}]
+
+=== balances after acceptance =======================================
+0x90F79bf6EB2c4f870365E785982E1f101E93b906 9995000000 [9.995e9]
+0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 4975000 [4.975e6]
+0x70997970C51812dc3A010C7d01b50e0d17dc79C8 25000 [2.5e4]
+0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 0
+
+poster, worker, fee recipient, escrow (USDC base units, 6 decimals)
+
+=== done ============================================================
+The worker was paid on acceptance. The balances above are read back off the chain.

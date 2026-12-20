@@ -1,0 +1,4 @@
+autogen-agentchat==0.7.5
+autogen-ext[mcp]==0.7.5
+mcp<2
+python-dotenv
