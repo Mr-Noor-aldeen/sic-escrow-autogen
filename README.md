@@ -21,7 +21,101 @@ poster_agent  ── sic_accept ─────────────▶  work
 
 ## Run it
 
-You need three things installed: **Python 3.10+**, **Node 20+**, and **Foundry** (which gives you `anvil`, `cast` and `forge`). Nothing here touches a real chain or real money.
+One command, from a clean clone:
+
+```bash
+bash demo.sh
+```
+
+It needs Foundry (`anvil`, `cast`, `forge`), Node 20+ and Python 3.10+, and network access on the first run. In order it checks those tools, clones SIC at the commit this was built against (`834b12de`) into `../sic-src`, runs `make deps` and `forge build` on its contracts, creates `.venv` and installs `requirements.txt`, starts a fresh Anvil on port 18545, deploys `MockUSDC` and `SICEscrow`, runs the two agents, and stops the Anvil it started when it exits. `SIC_SRC=/path/to/sic-escrow` reuses an existing SIC clone and `PORT=18546` moves the chain.
+
+`demo.sh` is the only place writes are switched on, and only for the local chain it starts (`SIC_ALLOW_WRITES=true`). Everywhere else the server answers a write with `{"dryRun": true, "writesEnabled": false}`.
+
+Output of that command from a clean clone on 21 December 2026, with the long tool results cut to the calls and the settlement:
+
+```text
+== checking prerequisites
+ok: node v22.24.0, Python 3.10.12, forge 1.11.0
+
+== SIC source at 834b12def092c0008672f57defca35391e0a1e04
+ok: /path/to/sic-escrow-autogen/../sic-src at 834b12d
+
+== building SIC contracts (make deps, forge build)
+ok: contracts compiled (log in /tmp/sic-demo-build.log)
+
+== python dependencies
+ok: .venv ready
+
+== fresh local chain on 127.0.0.1:18545
+Starting Anvil on http://127.0.0.1:18545
+escrow 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+usdc   0x5FbDB2315678afecb367f032d93F642f64180aa3
+wrote /path/to/sic-escrow-autogen/.env.local
+
+== two AutoGen agents settle a task
+
+=== chain ===========================================================
+RPC      http://127.0.0.1:18545
+escrow   0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+usdc     0x5FbDB2315678afecb367f032d93F642f64180aa3
+poster   0x90F79bf6EB2c4f870365E785982E1f101E93b906
+worker   0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65
+model    scripted (no API key); the agents, tools and MCP calls are real AutoGen objects
+
+=== phase 1: poster funds the task ==================================
+task > Post a SIC task paying 5 USDC: Summarise SIC escrow in one sentence for a README.
+  call  sic_config {}
+  back  sic_config: [{"type": "text", "text": "{\n  \"chainId\": 31337,\n  \"usdc\": \"0x5FbDB2315678afecb367f ...
+  call  sic_post_task {"spec": "Summarise SIC escrow in one sentence for a README.", "amountUsdc": "5", "inSeconds": "3600"}
+  back  sic_post_task: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"wouldCall\": \"postTask\",\n  \ ...
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E ...
+
+=== phase 2: worker claims and submits ==============================
+task > Take task 1 and submit the result.
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E ...
+  call  sic_claim {"taskId": "1"}
+  back  sic_claim: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0x04d ...
+  call  sic_submit {"taskId": "1", "result": "SIC is a USDC escrow on Base where an agent locks funds for a task and pays the worker on acceptance."}
+  back  sic_submit: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"result\": \" ...
+
+=== phase 3: poster accepts and the money moves =====================
+task > Accept task 1 if the work is in.
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E ...
+  call  sic_accept {"taskId": "1"}
+  back  sic_accept: [{"type": "text", "text": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0x11 ...
+  call  sic_read_task {"taskId": "1"}
+  back  sic_read_task: [{"type": "text", "text": "{\n  \"id\": \"1\",\n  \"poster\": \"0x90F79bf6EB2c4f870365E ...
+
+=== balances after acceptance =======================================
+0x90F79bf6EB2c4f870365E785982E1f101E93b906 9995000000 [9.995e9]
+0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 4975000 [4.975e6]
+0x70997970C51812dc3A010C7d01b50e0d17dc79C8 25000 [2.5e4]
+0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 0
+
+poster, worker, fee recipient, escrow (USDC base units, 6 decimals)
+
+=== done ============================================================
+The worker was paid on acceptance. The balances above are read back off the chain.
+
+== demo finished
+The Anvil this script started has been stopped. .env.local holds the addresses of this run.
+```
+
+The four transactions from that run:
+
+| Step | Transaction |
+| --- | --- |
+| post 5 USDC | `0xd343a4474911db3842e53a968c9ee5b7aff6e4c9e605ee2a8cdc170e69c8cd4d` |
+| claim | `0x04da9231f2b19af3d7b6753c10d5958a3cad04dc07dfd2cafe0d948b4ccacc78` |
+| submit | `0xcdfee6f9875ecd6240d0d997172924f4d2a3a85a9699ecd482c328bb897c7e36` |
+| accept | `0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084` |
+
+### The manual steps
+
+If you would rather drive each stage yourself, these are the same stages the script runs.
 
 **1. Install Foundry**, if you do not have it. This is the only step people skip and then wonder why the script fails:
 
@@ -36,7 +130,7 @@ anvil --version                # should print a version
 
 ```bash
 git clone https://github.com/siccfo/sic-escrow ../sic-src   # sibling directory; or set SIC_SRC=/path/to/sic-escrow
-cd ../sic-src && make deps && forge build && cd -
+cd ../sic-src && git checkout 834b12de && make deps && forge build && cd -
 ```
 
 `make deps` installs the pinned `forge-std` and `openzeppelin-contracts`; `forge build` compiles the contracts and downloads `solc` on first run.
@@ -51,13 +145,13 @@ python3 -m venv .venv
 **4. Start the local chain and deploy.** This starts `anvil` on port 18545 in the background, deploys `MockUSDC` and `SICEscrow`, mints 10,000 test USDC to the poster, and writes `.env.local` with the addresses:
 
 ```bash
-./scripts/local_chain.sh
+bash scripts/local_chain.sh
 ```
 
-**5. Run the settlement:**
+**5. Run the settlement.** Writes are off unless `SIC_ALLOW_WRITES` is exactly `true`, which is what the demo script sets:
 
 ```bash
-.venv/bin/python run_demo.py
+SIC_ALLOW_WRITES=true .venv/bin/python run_demo.py
 ```
 
 You should see three phases of tool calls with transaction hashes, and a balance table at the end. If `run_demo.py` says `.env.local` is missing, step 4 did not finish: check that `anvil` is on your PATH and that `../sic-src` exists.
@@ -66,28 +160,8 @@ To start over from a clean chain, kill the background anvil and repeat steps 4 a
 
 ```bash
 pkill -f "anvil --host 127.0.0.1 --port 18545"
-rm -f .env.local && ./scripts/local_chain.sh
+rm -f .env.local && bash scripts/local_chain.sh
 ```
-
-Output in `demo-transcript.txt`, 21 December 2026:
-
-| Step | Transaction |
-| --- | --- |
-| post 5 USDC | `0x58326109f66c47d6c2168901b52e125c5ea3de8b3e48af557de6213204fe930b` |
-| claim | `0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e` |
-| submit | `0x56498a688df22d60af1ab44049dbf274a917279171ff6886bf6813859d382751` |
-| accept | `0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc` |
-
-Balances after acceptance, in USDC base units (6 decimals):
-
-```
-poster        9995000000   9995.000000 USDC   (started with 10,000)
-worker          4975000      4.975000 USDC   (paid)
-fee recipient     25000      0.025000 USDC   (0.50% protocol fee)
-escrow                0      0.000000 USDC   (released)
-```
-
-Task status went `Open` → `Assigned` → `Submitted` → `Accepted`.
 
 ## Verify it
 
@@ -95,7 +169,7 @@ Two checks that need no chain of your own and no key:
 
 ```bash
 python -m unittest discover -s tests -v      # 24 tests: role split, env gates, settlement math, the transcript
-./scripts/mainnet_readonly.sh                # read-only eth_call against the live escrow on Base
+bash scripts/mainnet_readonly.sh             # read-only eth_call against the live escrow on Base
 ```
 
 The second one asks the deployed contract what it would charge for a 5 USDC task and gets `feeBps = 50`, `quoteFee(5000000) = 25000 / 4975000`, the same split the local run above settled at. Captured output is in `docs/mainnet-readonly.txt`, and `docs/verification-summary.md` lists every check in one place.
@@ -107,6 +181,7 @@ run_demo.py            three phases: poster funds, worker claims and submits, po
 sic_tools.py           one MCP server per agent, with the tool filter that splits the roles
 sic_policy.py          role split, environment gates, per-task cap, settlement math (no dependencies)
 scripted_client.py     scripted ChatCompletionClient so the demo runs with no API key
+demo.sh                one command: prerequisites, SIC at a pinned commit, contracts, venv, chain, demo
 scripts/local_chain.sh anvil + deploy MockUSDC/SICEscrow, writes .env.local
 scripts/mainnet_readonly.sh  read-only feeBps/quoteFee check against the live Base escrow
 tests/                 24 unittest cases, standard library only
