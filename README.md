@@ -89,13 +89,28 @@ escrow                0      0.000000 USDC   (released)
 
 Task status went `Open` → `Assigned` → `Submitted` → `Accepted`.
 
+## Verify it
+
+Two checks that need no chain of your own and no key:
+
+```bash
+python -m unittest discover -s tests -v      # 24 tests: role split, env gates, settlement math, the transcript
+./scripts/mainnet_readonly.sh                # read-only eth_call against the live escrow on Base
+```
+
+The second one asks the deployed contract what it would charge for a 5 USDC task and gets `feeBps = 50`, `quoteFee(5000000) = 25000 / 4975000`, the same split the local run above settled at. Captured output is in `docs/mainnet-readonly.txt`, and `docs/verification-summary.md` lists every check in one place.
+
 ## Files
 
 ```
 run_demo.py            three phases: poster funds, worker claims and submits, poster accepts
 sic_tools.py           one MCP server per agent, with the tool filter that splits the roles
+sic_policy.py          role split, environment gates, per-task cap, settlement math (no dependencies)
 scripted_client.py     scripted ChatCompletionClient so the demo runs with no API key
 scripts/local_chain.sh anvil + deploy MockUSDC/SICEscrow, writes .env.local
+scripts/mainnet_readonly.sh  read-only feeBps/quoteFee check against the live Base escrow
+tests/                 24 unittest cases, standard library only
+docs/verification-summary.md  every check and the four transactions in one place
 demo-transcript.txt    the run above, unabridged
 ```
 

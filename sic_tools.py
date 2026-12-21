@@ -13,27 +13,23 @@ from typing import List
 from autogen_core.tools import BaseTool
 from autogen_ext.tools.mcp import StdioServerParams, mcp_server_tools
 
-POSTER_TOOLS = {"sic_config", "sic_quote", "sic_post_task", "sic_read_task", "sic_list_tasks", "sic_accept"}
-WORKER_TOOLS = {"sic_config", "sic_read_task", "sic_list_tasks", "sic_claim", "sic_submit"}
+from sic_policy import POSTER_TOOLS, WORKER_TOOLS, build_env, filter_tools
 
 
 def _params(private_key: str) -> StdioServerParams:
-    env = {
-        "SIC_RPC_URL": os.environ.get("SIC_RPC_URL", "http://127.0.0.1:18545"),
-        "SIC_ESCROW_ADDRESS": os.environ["SIC_ESCROW_ADDRESS"],
-        "SIC_USDC_ADDRESS": os.environ["SIC_USDC_ADDRESS"],
-        "SIC_MAINNET": os.environ.get("SIC_MAINNET", "false"),
-        "SIC_MCP_ALLOW_WRITES": os.environ.get("SIC_ALLOW_WRITES", "false"),
-        "SIC_MCP_MAX_TASK_USDC": os.environ.get("SIC_MCP_MAX_TASK_USDC", "5"),
-        "SIC_PRIVATE_KEY": private_key,
-        "PATH": os.environ.get("PATH", ""),
-    }
-    return StdioServerParams(command="npx", args=["-y", "sic-escrow-mcp"], env=env, read_timeout_seconds=120)
+    return StdioServerParams(
+        command="npx",
+        args=["-y", "sic-escrow-mcp"],
+        env=build_env(private_key),
+        read_timeout_seconds=120,
+    )
 
 
 async def _tools(private_key: str, allowed: set[str]) -> List[BaseTool]:
     tools = await mcp_server_tools(_params(private_key))
-    return [t for t in tools if t.name in allowed]
+    names = filter_tools([t.name for t in tools], allowed)
+    by_name = {t.name: t for t in tools}
+    return [by_name[n] for n in names]
 
 
 async def poster_tools(private_key: str) -> List[BaseTool]:

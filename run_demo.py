@@ -28,6 +28,7 @@ from autogen_agentchat.messages import (
 )
 
 from scripted_client import ScriptedChatCompletionClient
+from sic_policy import within_cap
 from sic_tools import poster_tools, worker_tools
 
 ROOT = Path(__file__).resolve().parent
@@ -76,6 +77,12 @@ async def run_phase(title: str, agent: AssistantAgent, prompt: str) -> None:
 async def main() -> int:
     if not os.environ.get("SIC_ESCROW_ADDRESS"):
         print("Missing .env.local. Run ./scripts/local_chain.sh first.", file=sys.stderr)
+        return 2
+
+    # Client-side cap check: refuse an over-cap task before any transport call.
+    cap = os.environ.get("SIC_MCP_MAX_TASK_USDC", "5")
+    if not within_cap(AMOUNT_USDC, cap):
+        print(f"Task of {AMOUNT_USDC} USDC is over the {cap} USDC per-task cap.", file=sys.stderr)
         return 2
 
     async def make_poster(plan):
