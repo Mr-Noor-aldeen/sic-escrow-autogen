@@ -1,0 +1,16 @@
+chain    Base mainnet (8453)
+rpc      https://mainnet.base.org
+escrow   0x6a156bb17046cb941b79ac7691b242163f98a472
+amount   5000000 base units (5 USDC)
+
+feeBps()
+50
+
+quoteFee(5000000)
+25000 [2.5e4]
+4975000 [4.975e6]
+
+reviewWindow()
+259200 [2.592e5]
+
+Read-only. Nothing was signed and nothing was sent.
