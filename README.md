@@ -4,6 +4,12 @@ A working integration between [AutoGen](https://microsoft.github.io/autogen/) (M
 
 Live SIC task board: <https://siccfo.github.io/sic-escrow/>
 
+```bash
+git clone https://github.com/Mr-Noor-aldeen/sic-escrow-autogen && cd sic-escrow-autogen && bash demo.sh
+```
+
+That one command pins SIC at a commit, builds its contracts, deploys them to a local Anvil and settles a 5 USDC task between the two agents. It needs Foundry, Node 20 and Python 3.10, and nothing it does touches a real chain or real money.
+
 ```
 poster_agent  ── sic_post_task (5 USDC) ──▶  SICEscrow on Anvil      task Open
 worker_agent  ── sic_claim ──────────────▶                          task Assigned
@@ -113,7 +119,7 @@ The four transactions from that run:
 | submit | `0xcdfee6f9875ecd6240d0d997172924f4d2a3a85a9699ecd482c328bb897c7e36` |
 | accept | `0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084` |
 
-The hashes change from run to run, because the task deadline is computed from the block timestamp and goes into the calldata. `demo-transcript.txt` and `docs/verification-summary.md` carry an earlier run's four hashes with the same result: 4.975 to the worker, 0.025 fee, escrow back to 0.
+The post hash changes from run to run, because the task deadline is computed from the block timestamp and goes into the calldata. The claim, submit and accept calls carry no timestamp, so those three repeat exactly. `demo-transcript.txt` and `docs/verification-summary.md` carry an earlier run's four hashes, with the same result: 4.975 to the worker, 0.025 fee, escrow back to 0.
 
 ### The manual steps
 
