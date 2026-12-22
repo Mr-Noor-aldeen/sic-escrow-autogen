@@ -113,6 +113,8 @@ The four transactions from that run:
 | submit | `0xcdfee6f9875ecd6240d0d997172924f4d2a3a85a9699ecd482c328bb897c7e36` |
 | accept | `0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084` |
 
+The hashes change from run to run, because the task deadline is computed from the block timestamp and goes into the calldata. `demo-transcript.txt` and `docs/verification-summary.md` carry an earlier run's four hashes with the same result: 4.975 to the worker, 0.025 fee, escrow back to 0.
+
 ### The manual steps
 
 If you would rather drive each stage yourself, these are the same stages the script runs.
@@ -186,7 +188,7 @@ scripts/local_chain.sh anvil + deploy MockUSDC/SICEscrow, writes .env.local
 scripts/mainnet_readonly.sh  read-only feeBps/quoteFee check against the live Base escrow
 tests/                 24 unittest cases, standard library only
 docs/verification-summary.md  every check and the four transactions in one place
-demo-transcript.txt    the run above, unabridged
+demo-transcript.txt    an earlier run of the same demo, unabridged
 ```
 
 ## Use it in your own project
