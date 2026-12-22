@@ -20,6 +20,12 @@ PORT="${PORT:-18545}"
 # Writes are off unless this is exactly "true". The demo is the place that turns
 # them on, against the local chain this script starts.
 export SIC_ALLOW_WRITES=true
+
+# Published Anvil test keys: account #3 and #4 of the standard anvil mnemonic.
+# They hold nothing, they are in the Foundry book, and they exist only for the
+# local chain this script starts. Anywhere else, set these yourself.
+export SIC_POSTER_KEY=0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6
+export SIC_WORKER_KEY=0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a
 export npm_config_update_notifier=false
 export PATH="$HOME/.foundry/bin:$PATH"
 

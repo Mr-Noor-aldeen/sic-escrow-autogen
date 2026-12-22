@@ -22,7 +22,7 @@ poster_agent  ── sic_accept ─────────────▶  work
 - **Two `AssistantAgent`s**, a poster and a worker, each with its own `npx -y sic-escrow-mcp` server process, its own key, and its own filtered tool list.
 - **Tool separation is enforced, not instructed.** The poster's tool list has `sic_post_task` and `sic_accept` and no claim or submit; the worker's has `sic_claim` and `sic_submit` and no post or accept. Neither agent can play both sides even if told to.
 - **A full settlement, not a read-only demo.** Post and fund, claim, submit, accept, and the closing balance table is read back off the chain with `cast call`.
-- **Safe by default.** Writes require `SIC_ALLOW_WRITES=true`; without it the server answers every write tool with `{"dryRun": true, "writesEnabled": false}`. No key is committed: the only keys here are the public Anvil test keys, which hold nothing and are published in the Foundry book.
+- **Safe by default.** Writes require `SIC_ALLOW_WRITES=true`; without it the server answers every write tool with `{"dryRun": true, "writesEnabled": false}`. No key is committed and `run_demo.py` carries none: `demo.sh` exports the public Anvil test keys for the local chain it starts, and those two are the only keys in the repo. They hold nothing and are published in the Foundry book.
 - **No model API key needed.** A scripted `ChatCompletionClient` (a real `autogen_core.models.ChatCompletionClient` subclass) drives the demo, so a reviewer can reproduce the settlement offline. Swap in any real client for the same agents.
 
 ## Run it
@@ -119,7 +119,7 @@ The four transactions from that run:
 | submit | `0xcdfee6f9875ecd6240d0d997172924f4d2a3a85a9699ecd482c328bb897c7e36` |
 | accept | `0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084` |
 
-The post hash changes from run to run, because the task deadline is computed from the block timestamp and goes into the calldata. The claim, submit and accept calls carry no timestamp, so those three repeat exactly. `demo-transcript.txt` and `docs/verification-summary.md` carry an earlier run's four hashes, with the same result: 4.975 to the worker, 0.025 fee, escrow back to 0.
+Hashes differ from run to run, and the reason is in the calldata: the post call carries a deadline computed from the block timestamp, and every call carries a gas fee derived from the block's base fee, which moves with the chain. Re-running gives a new set of four. The balances are the invariant: 4.975 to the worker, 0.025 fee, escrow back to 0, every time. `demo-transcript.txt` and `docs/verification-summary.md` carry an earlier run's four hashes with exactly those balances.
 
 ### The manual steps
 
@@ -156,11 +156,15 @@ python3 -m venv .venv
 bash scripts/local_chain.sh
 ```
 
-**5. Run the settlement.** Writes are off unless `SIC_ALLOW_WRITES` is exactly `true`, which is what the demo script sets:
+**5. Run the settlement.** Writes are off unless `SIC_ALLOW_WRITES` is exactly `true`, and the script reads its two keys from the environment. Both of these are what `demo.sh` sets for you:
 
 ```bash
+export SIC_POSTER_KEY=0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6
+export SIC_WORKER_KEY=0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a
 SIC_ALLOW_WRITES=true .venv/bin/python run_demo.py
 ```
+
+Those are the published Anvil test keys for accounts 3 and 4. They hold nothing and exist only for a local chain.
 
 You should see three phases of tool calls with transaction hashes, and a balance table at the end. If `run_demo.py` says `.env.local` is missing, step 4 did not finish: check that `anvil` is on your PATH and that `../sic-src` exists.
 

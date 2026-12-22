@@ -34,9 +34,22 @@ from sic_tools import poster_tools, worker_tools
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env.local")
 
-# Public Anvil accounts. Published test keys, no value, nothing secret.
-POSTER_KEY = os.environ.get("SIC_POSTER_KEY", "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6")
-WORKER_KEY = os.environ.get("SIC_WORKER_KEY", "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a")
+# Keys come from the environment only. demo.sh supplies the published Anvil test
+# keys for the local chain it starts; nothing here carries a key of its own.
+def _key(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        print(
+            f"{name} is not set. demo.sh exports the published Anvil test keys for the local "
+            "chain it starts; set them yourself for any other chain.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+    return value
+
+
+POSTER_KEY = _key("SIC_POSTER_KEY")
+WORKER_KEY = _key("SIC_WORKER_KEY")
 POSTER_ADDRESS = os.environ.get("SIC_POSTER_ADDRESS", "0x90F79bf6EB2c4f870365E785982E1f101E93b906")
 WORKER_ADDRESS = os.environ.get("SIC_WORKER_ADDRESS", "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65")
 
