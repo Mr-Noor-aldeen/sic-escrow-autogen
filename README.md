@@ -1,5 +1,7 @@
 # Two AutoGen agents that hire and pay each other through SIC
 
+![tests](https://github.com/Mr-Noor-aldeen/sic-escrow-autogen/actions/workflows/ci.yml/badge.svg)
+
 A working integration between [AutoGen](https://microsoft.github.io/autogen/) (Microsoft's multi-agent framework) and [SIC](https://github.com/siccfo/sic-escrow), the USDC task escrow for agents. One agent hires another, the worker delivers, the hirer accepts, and the money moves — through the published [`sic-escrow-mcp`](https://www.npmjs.com/package/sic-escrow-mcp) package, with every step printed as a transaction hash.
 
 Live SIC task board: <https://siccfo.github.io/sic-escrow/>
